@@ -17,7 +17,7 @@ export default { id: 'alerts', name: 'Alerts', about: 'Each line lands as a noti
       const e = eo(s.age / 1.3); clock.children.forEach(m => m.material.opacity = .95 * e); day.children.forEach(m => m.material.opacity = .9 * e); clock.position.z = day.position.z = mix(-3, -.6, e);
       const show = [], front = pool.get(s.i, s), base = .05; for (let k = 0; k < 4; k++) { const v = pool.get(s.i - k, s); if (!v) break; if (!v.root.parent) S.add(v.root); show.push(v); v.order(20 - k * 2); const age = k - 1 + (k ? io(s.u / .55) : 1);
         if (k === 0) { const a = sp(s.u * 1.15), q = eo(s.u / .5); v.root.position.set(0, mix(-3.6, base - v.h / 2, a), mix(1.6, .5, q)); v.root.rotation.x = mix(-.7, 0, q); v.root.scale.setScalar(1); v.fade(cl(s.u * 6)); }
-        else { v.root.position.set(0, base - v.h / 2 - (front.h - v.h / 2 + .32 * v.h) * Math.min(1, age) - .42 * Math.max(0, age - 1), .5 - .55 * age); v.root.scale.setScalar(1 - .075 * age); v.root.rotation.x = 0; v.fade(cl(1.05 - .33 * age)); } }
+        else { v.root.position.set(0, base - v.h / 2 - (front.h - v.h / 2 + .32 * v.h) * Math.min(1, age) - .42 * Math.max(0, age - 1), .5 - .55 * age); v.root.scale.setScalar(1 - .075 * age); v.root.rotation.x = 0; v.fade(cl(1.7 - .45 * age)); } }
       pool.only(show); pool.get(s.i + 1, s); aim(C, 0, .28, 0, mix(12, 9.4, e), mix(.25, -.05, e), mix(-.3, -.1, e));
     } };
   } };
