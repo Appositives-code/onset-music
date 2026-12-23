@@ -32,7 +32,7 @@ npm run site     # builds the website into site-dist
 
 ## Signing
 
-The app isn't signed with a paid certificate, so both systems show a warning the first time it is opened. To remove it on Mac, add these repository secrets from an Apple Developer account: `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. Updates are checked against the checksum GitHub publishes for each file.
+The app isn't signed with a paid certificate, so both systems show a warning the first time it is opened. The Mac app is built on Linux by `scripts/mac/build.sh`, which can only sign it without a certificate. To remove the warning on Mac, change the `mac` job to run `npm run dist -- --mac` on a `macos` machine and pass it these repository secrets from an Apple Developer account: `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. Updates are checked against the checksum GitHub publishes for each file.
 
 ## Credits
 

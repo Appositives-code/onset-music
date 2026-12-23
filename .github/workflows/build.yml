@@ -16,16 +16,15 @@ jobs:
           npm rebuild esbuild
           npm install --no-save playwright && npx playwright install --with-deps chromium
           npm run stress
-  mac:
-    runs-on: macos-15
+  mac: # built on Linux, because GitHub's Mac machines can take very long to become free
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npm run dist -- --mac
-        env: { CSC_LINK: '${{ secrets.CSC_LINK }}', CSC_KEY_PASSWORD: '${{ secrets.CSC_KEY_PASSWORD }}', APPLE_ID: '${{ secrets.APPLE_ID }}', APPLE_APP_SPECIFIC_PASSWORD: '${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}', APPLE_TEAM_ID: '${{ secrets.APPLE_TEAM_ID }}' }
-      - run: ls -la dist
+      - run: sudo apt-get update -q && sudo apt-get install -y -q hfsprogs cmake zlib1g-dev libbz2-dev liblzma-dev libssl-dev zip && pip install --break-system-packages ds_store
+      - run: bash scripts/mac/build.sh
       - uses: actions/upload-artifact@v7
         with: { name: mac, path: "dist/*-mac*.dmg\ndist/*-mac-*.zip", if-no-files-found: error, compression-level: 0 }
   mac-test: # only when started by hand from the Actions page; releases do not wait for it
@@ -67,7 +66,7 @@ jobs:
         if: always()
         with: { name: 'test-${{ matrix.os }}', path: "${{ runner.temp }}/smoke/*.png\n${{ runner.temp }}/smoke/*.json" }
   release:
-    needs: [checks, mac, windows-test]
+    needs: [checks, mac] # Windows is added below when it is ready
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -75,7 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { pattern: '{mac,windows}', path: files, merge-multiple: true }
+        with: { name: mac, path: files }
       - name: Publish this version if it is new
         run: |
           V="v$(node -p "require('./package.json').version")"
@@ -83,3 +82,19 @@ jobs:
           gh release delete "$V" --yes 2>/dev/null || true
           gh release create "$V" files/* --draft --target "$GITHUB_SHA" --title "$V" --generate-notes
           gh release edit "$V" --draft=false --latest
+  release-windows:
+    needs: [release, windows-test]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: windows, path: files }
+      - name: Add the Windows files if this version does not have them
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          if gh release view "$V" --json assets --jq '.assets[].name' | grep -qx latest.yml; then echo "$V already has them"; exit 0; fi
+          gh release upload "$V" files/*.exe files/*.blockmap --clobber
+          gh release upload "$V" files/latest.yml

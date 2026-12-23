@@ -1,0 +1,15 @@
+#!/usr/bin/python3 -I
+# lipo a b -create -output c : join single-architecture Mach-O files into one universal file
+import sys,struct,os
+a=sys.argv[1:]; out=a[a.index('-output')+1]; ins=[x for x in a[:a.index('-create')]]; parts=[]
+for p in ins:
+    d=open(p,'rb').read(); m,c,s=struct.unpack('<Iii',d[:12]); assert m==0xfeedfacf,p; parts.append((c,s,d))
+parts.sort(key=lambda x:x[0]); assert len({p[0] for p in parts})==2
+al=14; off=1<<al; h=struct.pack('>II',0xcafebabe,len(parts)); body=b''; 
+for c,s,d in parts:
+    off=(off+(1<<al)-1)>>al<<al; h+=struct.pack('>iiIII',c,s & 0xffffffff if s>=0 else s,off,len(d),al); parts[parts.index((c,s,d))]=(off,d); off+=len(d)
+mode=os.stat(ins[0]).st_mode; t=out+'.tmp'
+with open(t,'wb') as f:
+    f.write(h)
+    for o,d in parts: f.seek(o); f.write(d)
+os.chmod(t,mode); os.replace(t,out)
