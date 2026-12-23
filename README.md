@@ -13,7 +13,7 @@ Keep `id` the same once people have installed the app. Changing it makes updates
 1. Raise `version` in `package.json`.
 2. Push to `main`.
 
-GitHub builds the app, tests it on both kinds of Mac and on Windows, and publishes the release only if every test passes. Installed apps then update themselves.
+GitHub builds the app, runs the shared checks and the Windows tests, and publishes the release if they pass. The Mac version is built but not tested automatically: try it yourself, or run "Build and release" by hand from the Actions page to test it on both kinds of Mac. Installed apps then update themselves.
 
 ## Work on it
 
