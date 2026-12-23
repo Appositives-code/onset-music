@@ -1,0 +1,79 @@
+name: Build and release
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: read }
+concurrency: { group: build, cancel-in-progress: false }
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm test
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run dist -- --mac
+        env: { CSC_LINK: '${{ secrets.CSC_LINK }}', CSC_KEY_PASSWORD: '${{ secrets.CSC_KEY_PASSWORD }}', APPLE_ID: '${{ secrets.APPLE_ID }}', APPLE_APP_SPECIFIC_PASSWORD: '${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}', APPLE_TEAM_ID: '${{ secrets.APPLE_TEAM_ID }}' }
+      - run: ls -la dist
+      - uses: actions/upload-artifact@v7
+        with: { name: mac, path: "dist/*-mac*.dmg\ndist/*-mac-*.zip", if-no-files-found: error, compression-level: 0 }
+  mac-test:
+    needs: mac
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-15, arch: arm64 }, { os: macos-15-intel, arch: x64 }] } }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: mac, path: dist }
+      - name: Install from the disk image and run the self-test
+        run: bash scripts/test-mac.sh "$RUNNER_TEMP/smoke"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'test-mac-${{ matrix.arch }}', path: "${{ runner.temp }}/smoke/*.png\n${{ runner.temp }}/smoke/*.json" }
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run dist -- --win
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: "dist/*-windows.exe\ndist/*-windows.exe.blockmap\ndist/latest.yml", if-no-files-found: error, compression-level: 0 }
+  windows-test:
+    needs: windows
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: windows, path: dist }
+      - name: Install and run the self-test
+        shell: pwsh
+        run: ./scripts/test-windows.ps1 "$env:RUNNER_TEMP\smoke"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'test-${{ matrix.os }}', path: "${{ runner.temp }}/smoke/*.png\n${{ runner.temp }}/smoke/*.json" }
+  release:
+    needs: [checks, mac-test, windows-test]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: '{mac,windows}', path: files, merge-multiple: true }
+      - name: Publish this version if it is new
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          if gh release view "$V" --json isDraft --jq .isDraft 2>/dev/null | grep -q false; then echo "$V is already out"; exit 0; fi
+          gh release delete "$V" --yes 2>/dev/null || true
+          gh release create "$V" files/* --draft --target "$GITHUB_SHA" --title "$V" --generate-notes
+          gh release edit "$V" --draft=false --latest

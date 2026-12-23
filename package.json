@@ -1,0 +1,27 @@
+{
+  "name": "singlight",
+  "version": "5.0.0",
+  "private": true,
+  "description": "Synced lyrics on your desktop, behind every window",
+  "author": "Singlight",
+  "license": "UNLICENSED",
+  "main": "src/main/main.js",
+  "scripts": {
+    "bundle": "node scripts/bundle.js",
+    "start": "npm run bundle && electron .",
+    "demo": "npm run bundle && electron . --demo",
+    "test": "node --test test/unit.test.js",
+    "site": "node scripts/bundle.js --site",
+    "dist": "npm run bundle && electron-builder --config electron-builder.config.js --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "koffi": "^3.5.1"
+  }
+}

@@ -1,0 +1,15 @@
+// The desktop window: listens to the app, keeps time with the song and draws only when something moves.
+import { Stage } from './stage.js'; import { DEMO, demoCover, blankCover } from './demo.js';
+const PIXELS = { light: 1.6e6, balanced: 3.7e6, best: 8.3e6 }, app = window.bridge; let stage, look = { fps: 60, dim: 0, offset: 0, quality: 'balanced', style: 'messages' }, clock = { p: 0, at: 0, playing: false }, demo = false, skew = 0, last = 0, still = 0, times = [], warm = 0, drawn = 0, turn = 0, going;
+const picture = url => new Promise(r => { const i = new Image(); i.onload = () => { const n = Math.min(1000, i.naturalWidth), c = document.createElement('canvas'), m = Math.min(i.naturalWidth, i.naturalHeight); c.width = c.height = n; c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, n, n); r(c); }; i.onerror = () => r(null); i.src = url; });
+const reset = () => { warm = 45; times = []; }, now = () => { let p = clock.p + (clock.playing ? (Date.now() - clock.at) / 1000 : 0); if (demo) p = p % DEMO.duration; return Math.max(0, p + (demo ? 0 : look.offset) + skew); };
+function tick(ts) {
+  going = requestAnimationFrame(tick); if (!stage || look.pause) return; const step = 1000 / look.fps; if (ts - last < step - 3) return; const dt = ts - last; last = ts; skew *= Math.exp(-dt / 500); if (Math.abs(skew) < .001) skew = 0;
+  if (stage.frame(now(), { playing: clock.playing, dim: 1 - look.dim })) { still = 0; drawn++; if (warm > 0) warm--; else if (dt < 250) { times.push(dt); if (times.length === 90) { const avg = times.reduce((a, b) => a + b) / 90; app.call('stats', { style: look.style, ms: Math.round(avg * 10) / 10, scale: stage.scale }); times = []; if (avg > step * 1.4 && stage.scale > .5) { stage.scale = Math.max(.5, stage.scale * .84); stage.resize(); warm = 45; } } } }
+  else if (++still > 30) { cancelAnimationFrame(going); going = null; setTimeout(() => { if (!going) tick(performance.now()); }, 250); }
+}
+app.on('look', v => { const old = look; look = v; if (!stage) return; if (v.quality !== old.quality) { stage.maxPixels = PIXELS[v.quality]; stage.scale = 1; stage.resize(); reset(); } if (v.style !== old.style) { stage.setStyle(v.style); reset(); } });
+app.on('clock', v => { const before = now(), move = clock.playing && v.playing; clock = v; skew = 0; const gap = before - now(); if (move && Math.abs(gap) < .4) skew = gap; }); // small corrections slide in, real jumps happen at once
+app.on('song', async s => { if (!s || !stage) return; const n = ++turn; demo = s.demo; const art = s.demo ? demoCover() : (s.art && await picture(s.art)) || blankCover(s.title + s.artist); if (n !== turn) return; skew = 0; stage.setSong(s.demo ? { ...DEMO, art } : { ...s, art }); reset(); });
+addEventListener('resize', () => { if (stage) { stage.resize(); stage.build(); } });
+document.fonts.load('700 40px Inter').then(() => { stage = new Stage(document.getElementById('stage'), { maxPixels: PIXELS.balanced }); stage.R.domElement.addEventListener('webglcontextlost', () => location.reload()); app.call('ready'); requestAnimationFrame(tick); });

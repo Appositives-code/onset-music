@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' file:"><title></title><link rel="stylesheet" href="panel.css"></head>
+<body><div class="drag"></div>
+<aside><div class="now" id="now"><div class="art" id="art"></div><div class="who"><b id="title"></b><span id="artist"></span></div><div class="stat" id="stat"></div></div>
+<div class="sync" id="sync"><span>Lyrics timing</span><div class="step"><button data-by="-0.1" aria-label="Show lyrics later">−</button><output id="offset"></output><button data-by="0.1" aria-label="Show lyrics sooner">+</button></div></div>
+<nav role="tablist"><button role="tab" data-tab="styles" aria-selected="true">Styles</button><button role="tab" data-tab="settings" aria-selected="false">Settings</button></nav>
+<div class="foot"><label class="row power"><span>Show lyrics</span><input type="checkbox" role="switch" data-set="on"></label></div></aside>
+<main><div class="notes" id="notes"></div>
+<section id="styles"><h1>Styles</h1><p class="lead">Pick one to see it on your desktop.</p><div class="grid" id="grid" role="radiogroup" aria-label="Styles"></div></section>
+<section id="settings" hidden><h1>Settings</h1>
+<div class="group"><label class="row"><span>Open at login</span><input type="checkbox" role="switch" data-set="login"></label><label class="row"><span>Change style with every song</span><input type="checkbox" role="switch" data-set="shuffle"></label><label class="row"><span>When the music stops</span><select data-set="stopped"><option value="wallpaper">Show my wallpaper</option><option value="keep">Keep the last scene</option></select></label></div>
+<div class="group"><label class="row"><span>Show on</span><select data-set="display" id="display"></select></label><label class="row"><span>Dim the picture</span><input type="range" min="0" max="0.7" step="0.05" data-set="dim"></label></div>
+<div class="group"><label class="row"><span>Picture quality<small>It drops by itself when your computer is busy.</small></span><select data-set="quality"><option value="light">Light</option><option value="balanced">Balanced</option><option value="best">Best</option></select></label><label class="row"><span>Motion<small>On battery it is always 30 frames a second.</small></span><select data-set="fps"><option value="60">Smooth, 60 frames a second</option><option value="30">Saver, 30 frames a second</option></select></label></div>
+<div class="group"><div class="row"><span id="version"></span><button class="btn" id="check"></button></div><div class="row"><span>Lyrics come from LRCLIB, a free public library.</span><button class="btn" data-open="lyrics">Open LRCLIB</button></div></div>
+</section></main><script src="panel.js"></script></body></html>

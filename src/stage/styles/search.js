@@ -1,0 +1,22 @@
+// Every line is typed into a search field; the finished ones drop into the list below.
+import { T, Line, Pool, slab, std, flat, shadow, sun, studio, texture, blurred, aim, cl, eo, io, mix, roundShape } from '../kit.js';
+const W = 9, ROW = .98;
+export default { id: 'search', name: 'Search', about: 'Lines typed into a glass search bar, then filed below', bloom: 0, vignette: .28,
+  build({ S, C, R, art }) {
+    S.background = new T.Color(0); S.environment = studio(R, [['#ffffff', 5, 9, 3, 0, 7, 4], ['#ffffff', 2, 2, 8, -8, 1, 4]]); const b = new T.Mesh(new T.PlaneGeometry(46, 26), new T.MeshBasicMaterial({ map: texture(blurred(art, 96, 54, 9)), color: 0x8c8c8c })); b.position.z = -9; S.add(b); sun(S, '#ffffff', 1.2, [-3, 7, 8], 8);
+    const G = new T.Group(); G.position.y = 1.75; S.add(G); const glass = o => std({ color: 0x15151a, roughness: .35, clearcoat: .8, clearcoatRoughness: .25, envMapIntensity: .55, transparent: true, opacity: .86, ...o });
+    const bar = shadow(new T.Mesh(slab(W, 1.42, .5, .14, .03), glass())); G.add(bar); const list = new T.Mesh(slab(W, ROW * 3 + .44, .5, .1, .03), glass({ opacity: .66 })); list.position.y = -.71 - .2 - (ROW * 3 + .44) / 2; list.position.z = -.05; G.add(list);
+    const hi = new T.Mesh(new T.ShapeGeometry(roundShape(W - .4, ROW - .1, .28), 12), flat({ color: 0xffffff, opacity: .1 })); hi.position.set(0, -.71 - .2 - .22 - ROW / 2, .05); G.add(hi);
+    const lens = new T.Group(), lm = flat({ color: 0xffffff, opacity: .75 }), ring = new T.Mesh(new T.RingGeometry(.17, .235, 48), lm), stick = new T.Mesh(new T.PlaneGeometry(.068, .27), lm); stick.position.set(.235, -.235, 0); stick.rotation.z = Math.PI / 4; lens.add(ring, stick); lens.position.set(-W / 2 + .72, .04, .13); G.add(lens);
+    const caret = new T.Mesh(new T.PlaneGeometry(.045, .74), flat({ color: 0x4a9dff })); caret.position.z = .13; G.add(caret); bar.renderOrder = 1; list.renderOrder = 1; hi.renderOrder = 2; [ring, stick, caret].forEach(m => m.renderOrder = 7); const icons = [...Array(5)].map(() => { const m = new T.Mesh(new T.ShapeGeometry(roundShape(.5, .5, .13), 10), flat({ map: null })); return m; }); const at = texture(art); icons.forEach(m => { const u = m.geometry.attributes.uv, p = m.geometry.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / .5 + .5, p.getY(i) / .5 + .5); m.material.map = at; m.renderOrder = 6; G.add(m); });
+    const X0 = -W / 2 + 1.35, make = (t, size, rows) => new Line(t, { width: W - 2, size, rows, weight: 600, lead: 1.08 });
+    // Long lines use two rows instead of shrinking to one tiny one.
+    const pool = new Pool(l => { let t = make(l.text, .62, 1); if (t.k < .45) { t.dispose(); t = make(l.text, .46, 2); } t.children.forEach(m => m.renderOrder = 6); return t; }, R, 8);
+    return { pool, draw(s) {
+      const e = eo(s.age / 1.2), show = [], f = io(s.u / .42), cur = pool.get(s.i, s), l = s.cur; if (!cur.parent) G.add(cur); show.push(cur); const up = g => (g.rows - 1) * g.k * .54; cur.position.set(X0, up(cur), .13); cur.scale.setScalar(1); let end = 0, endY = 0;
+      cur.children.forEach((m, j) => { const u = s.u - .24 - l.words[j], v = eo(u / .34); m.position.set(m.userData.x, m.userData.y + mix(-.16, 0, v), 0); m.material.opacity = cl(v * 1.3 - .1); if (u > 0) { const x = m.userData.x + m.userData.w / 2; end = m.userData.y === endY ? mix(end, x, eo(u / .22)) : x; endY = m.userData.y; } });
+      caret.position.set(X0 + end + .07, up(cur) + endY, .13); caret.scale.y = cur.k / .62; caret.visible = s.u < l.sung + .5 || Math.floor(s.p * 2) % 2 === 0; const y0 = -.71 - .2 - .22 - ROW / 2;
+      icons.forEach(m => m.visible = false); for (let k = 1; k <= 4; k++) { const g = pool.get(s.i - k, s); if (!g) break; const pos = k - 2 + f, o = k === 4 ? 1 - f : 1; if (o <= .01) continue; if (!g.parent) G.add(g); show.push(g); const y = k === 1 ? mix(0, y0, f) : y0 - pos * ROW, sc = k === 1 ? mix(1, .66, f) : .66; g.position.set(k === 1 ? mix(X0, X0 + .12, f) : X0 + .12, y + up(g) * sc, .13); g.scale.setScalar(sc); g.children.forEach(m => { m.position.set(m.userData.x, m.userData.y, 0); m.material.opacity = o * (.92 - .2 * Math.max(0, pos)); }); const ic = icons[k - 1]; ic.visible = true; ic.position.set(X0 - .55, y, .13); ic.material.opacity = o * (k === 1 ? cl(f * 2 - 1) : 1 - .2 * Math.max(0, pos)); }
+      pool.only(show); pool.get(s.i + 1, s); hi.material.opacity = s.i > 0 ? .1 : 0; list.visible = s.i > 0; G.rotation.x = mix(-.9, 0, e); aim(C, 0, 0, 0, mix(13, 10.6, e), -.06, mix(-.35, -.13, e));
+    } };
+  } };
