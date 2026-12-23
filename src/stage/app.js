@@ -12,4 +12,4 @@ app.on('look', v => { const old = look; look = v; if (!stage) return; if (v.qual
 app.on('clock', v => { const before = now(), move = clock.playing && v.playing; clock = v; skew = 0; const gap = before - now(); if (move && Math.abs(gap) < .4) skew = gap; }); // small corrections slide in, real jumps happen at once
 app.on('song', async s => { if (!s || !stage) return; const n = ++turn; demo = s.demo; const art = s.demo ? demoCover() : (s.art && await picture(s.art)) || blankCover(s.title + s.artist); if (n !== turn) return; skew = 0; stage.setSong(s.demo ? { ...DEMO, art } : { ...s, art }); reset(); });
 addEventListener('resize', () => { if (stage) { stage.resize(); stage.build(); } });
-document.fonts.load('700 40px Inter').then(() => { stage = new Stage(document.getElementById('stage'), { maxPixels: PIXELS.balanced }); stage.R.domElement.addEventListener('webglcontextlost', () => location.reload()); app.call('ready'); requestAnimationFrame(tick); });
+document.fonts.load('700 40px Inter').then(() => { stage = new Stage(document.getElementById('stage'), { maxPixels: PIXELS.balanced }); app.call('ready'); requestAnimationFrame(tick); });

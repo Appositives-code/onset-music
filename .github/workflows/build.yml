@@ -11,6 +11,11 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci --ignore-scripts
       - run: npm test
+      - name: Awkward songs through every style
+        run: |
+          npm rebuild esbuild
+          npm install --no-save playwright && npx playwright install --with-deps chromium
+          npm run stress
   mac:
     runs-on: macos-15
     steps:

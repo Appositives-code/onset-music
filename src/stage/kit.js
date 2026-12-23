@@ -38,7 +38,7 @@ export function sun(S, color, power, pos, ext = 8, size = 1024) {
 export function studio(R, lights, base = 0x08080c) {
   const s = new T.Scene(); s.background = new T.Color(base);
   lights.forEach(([c, i, w, h, x, y, z]) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); });
-  const g = new T.PMREMGenerator(R), t = g.fromScene(s, .03).texture; g.dispose(); return t;
+  const g = new T.PMREMGenerator(R), rt = g.fromScene(s, .03); g.dispose(); s.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); rt.texture.userData.release = () => rt.dispose(); return rt.texture;
 }
 
 // The camera looks at a point from a distance, with pitch and yaw.
@@ -61,7 +61,7 @@ export function wrap(text, width, size, rows = 1, weight = 700, track = -.03) {
 }
 // One line of lyrics as word quads that share a single texture. Moving them costs almost nothing.
 export class Line extends T.Group {
-  constructor(text, { width = 6, size = .6, rows = 2, color = '#fff', weight = 750, lead = 1.12, align = 'left', res = 160 } = {}) {
+  constructor(text, { width = 6, size = .6, rows = 2, color = '#fff', weight = 750, lead = 1.12, align = 'left', res = 160, paint } = {}) {
     super(); const K = res / size, L = wrap(text, width * K, res, rows, weight), px = L.px, pad = Math.ceil(px * .16), rh = Math.ceil(px * 1.36);
     this.rows = L.rows; this.k = px / K; this.w = L.w / K; this.h = (L.rows - 1) * this.k * lead + this.k;
     let x = pad, y = 0; const W = Math.min(4096, Math.max(256, Math.ceil(Math.sqrt(L.words.reduce((a, q) => a + q.w + 2 * pad, 0) * rh) * 2, Math.max(...L.words.map(q => q.w)) + 3 * pad)));
@@ -69,7 +69,7 @@ export class Line extends T.Group {
     const [c, g] = canvas(W2, y + rh); g.font = `${weight} ${px}px ${FF}`; g.letterSpacing = px * -.03 + 'px'; g.fillStyle = color; g.textBaseline = 'alphabetic';
     this.tex = texture(c); const rowW = []; L.words.forEach(q => rowW[q.row] = q.x + q.w);
     L.words.forEach((q, i) => {
-      const [sx, sy] = spots[i]; g.fillText(q.q, sx, sy + px * 1.02);
+      const [sx, sy] = spots[i]; paint ? paint(g, q.q, sx, sy + px * 1.02, px) : g.fillText(q.q, sx, sy + px * 1.02);
       const qw = q.w + 2 * pad, geo = new T.PlaneGeometry(qw / K, rh / K), uv = geo.attributes.uv;
       for (let v = 0; v < 4; v++) uv.setXY(v, (sx - pad + uv.getX(v) * qw) / W2, 1 - (sy + (1 - uv.getY(v)) * rh) / c.height);
       const m = new T.Mesh(geo, flat({ map: this.tex })), off = align === 'center' ? (L.w - rowW[q.row]) / 2 : 0;
@@ -91,4 +91,6 @@ export class Pool {
   only(set) { for (const v of this.m.values()) (v.root || v).visible = set.includes(v); }
   dispose() { this.m.forEach(v => v.dispose()); this.m.clear(); }
 }
+// The main colour of a cover, as hue (0-360) and saturation (0-1).
+export function tint(art) { const g = canvas(1, 1)[1]; g.drawImage(art, 0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data, o = {}; new T.Color(d[0] / 255, d[1] / 255, d[2] / 255).getHSL(o); return { h: Math.round(o.h * 360), s: o.s }; }
 export function blurred(img, w = 64, h = 36, blur = 5) { const [c, g] = canvas(w, h); g.filter = `blur(${blur}px)`; const s = w * 1.3; g.drawImage(img, (w - s) / 2, (h - s) / 2, s, s); return c; }

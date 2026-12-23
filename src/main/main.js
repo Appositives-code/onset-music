@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, screen, shell, powerMonitor, dialog } = require('electron'), path = require('path'), fs = require('fs'), { execFile } = require('child_process');
 const brand = require('./brand'), { Settings } = require('./settings'), { Lyrics } = require('./lyrics'), { Updater } = require('./update');
 const MAC = process.platform === 'darwin', WIN = process.platform === 'win32', argv = process.argv, SMOKE = argv.find(a => a.startsWith('--smoke='))?.slice(8), DEMO = argv.includes('--demo') || !!SMOKE;
-const STYLES = [['messages', 'Messages'], ['maps', 'Maps'], ['record', 'Record'], ['labels', 'Labels'], ['alerts', 'Alerts'], ['island', 'Island'], ['ticket', 'Ticket'], ['search', 'Search']];
+const STYLES = [['messages', 'Messages'], ['maps', 'Maps'], ['record', 'Record'], ['labels', 'Labels'], ['alerts', 'Alerts'], ['island', 'Island'], ['ticket', 'Ticket'], ['search', 'Search'], ['board', 'Board'], ['receipt', 'Receipt'], ['watch', 'Watch'], ['neon', 'Neon']];
 app.setName(brand.name); if (WIN) app.setAppUserModelId(brand.id); if (SMOKE) app.setPath('userData', path.join(SMOKE, 'profile'));
 if (!SMOKE && !app.requestSingleInstanceLock()) app.quit(); else app.whenReady().then(start);
 
@@ -77,7 +77,7 @@ function start() {
   Menu.setApplicationMenu(MAC ? Menu.buildFromTemplate([{ label: brand.name, submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'hide' }, { role: 'quit' }] }, { role: 'editMenu' }, { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'close' }] }]) : null);
   const icon = nativeImage.createFromPath(page('panel', MAC ? 'trayTemplate.png' : 'tray.png')); if (MAC) icon.setTemplateImage(true); try { tray = new Tray(icon); tray.setToolTip(brand.name); if (!MAC) tray.on('click', openPanel); } catch (e) { console.error('menu:', e.message); }
   const own = e => { const w = BrowserWindow.fromWebContents(e.sender); return w && (w === panel || [...walls.values()].includes(w)); }, on = (c, f) => ipcMain.handle(c, (e, ...a) => own(e) ? f(e, ...a) : undefined);
-  on('ready', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w === panel) return state(); w.ready = true; layout(); });
+  on('ready', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w === panel) return state(); w.ready = true; w.live = false; w.sent = null; layout(); });
   on('set', (_, k, v) => { if (k === 'style') { if (STYLES.some(s => s[0] === v)) style(v); return; } if (!set.set(k, v)) return; if (k === 'login' && app.isPackaged) app.setLoginItemSettings({ openAtLogin: v, openAsHidden: true }); all('look', look()); layout(); });
   on('offset', (_, x) => { if (!song || song.demo || typeof x !== 'number' || !isFinite(x)) return; set.setOffset(key(song), x); all('look', look()); state(); });
   on('preview', () => demo(16)); on('refetch', async () => { if (!song || song.demo) return; const s = song; status = 'looking'; state(); const f = await lyrics.find(s, { fresh: true }).catch(() => null); if (song !== s) return; status = f === null ? 'offline' : f.found ? 'found' : 'none'; if (f?.found) { song = { ...s, lines: f.lines }; walls.forEach(w => { w.sent = song; say(w, 'song', song); }); } state(); });

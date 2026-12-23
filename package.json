@@ -11,6 +11,7 @@
     "start": "npm run bundle && electron .",
     "demo": "npm run bundle && electron . --demo",
     "test": "node --test test/unit.test.js",
+    "stress": "esbuild src/stage/lab.js --bundle --outfile=dist-test/lab.js --log-level=warning && node test/stress.js",
     "site": "node scripts/bundle.js --site",
     "dist": "npm run bundle && electron-builder --config electron-builder.config.js --publish never"
   },

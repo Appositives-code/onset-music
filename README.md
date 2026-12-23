@@ -21,6 +21,7 @@ GitHub builds the app, tests it on both kinds of Mac and on Windows, and publish
 npm install
 npm run demo     # runs the app with a built-in song
 npm test         # checks lyrics, timing, settings and versions
+npm run stress   # draws awkward songs in every style and looks for leaks (needs playwright)
 npm run site     # builds the website into site-dist
 ```
 
