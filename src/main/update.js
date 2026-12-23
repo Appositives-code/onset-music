@@ -29,7 +29,7 @@ class Updater {
   }
   install() {
     if (this.s.state !== 'ready') return false; if (process.platform === 'win32') { this.u.quitAndInstall(true, true); return true; }
-    const old = path.resolve(app.getPath('exe'), '../../..'), to = path.join(path.dirname(old), path.basename(this.app));
+    const old = path.resolve(app.getPath('exe'), '../../..'), named = path.join(path.dirname(old), path.basename(this.app)), to = fs.existsSync(named) ? old : named; // never write over another app
     if (!old.endsWith('.app') || old.startsWith('/Volumes/') || old.includes('/AppTranslocation/')) { this.put({ error: `Move ${brand.name} to your Applications folder, then try again.` }); return false; }
     try { fs.accessSync(path.dirname(old), fs.constants.W_OK); } catch { this.put({ error: `${brand.name} can't change this folder. Sign in as an administrator and try again.` }); return false; }
     // Wait for this app to close, swap the two, and put the old one back if the swap fails.

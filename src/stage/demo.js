@@ -1,6 +1,6 @@
 // The built-in demo song: original words and cover art, used by the website, the previews and the tests.
 import { canvas, seeded } from './kit.js';
-export const DEMO = { title: 'City Lights', artist: 'Singlight Demo', duration: 48, lines: [
+export const DEMO = { title: 'City Lights', artist: 'Demo', duration: 48, lines: [
   [2, 'are you still awake'], [5, 'always'], [7, 'then meet me in the city'], [10.5, 'follow the river'], [13, 'past the old town'], [16, "I'm already there"],
   [19.5, 'hold the night'], [22, 'a little longer'], [25, 'city lights are calling'], [27.5, 'every street is ours'], [30, 'nobody goes home'], [33, 'are you still awake'],
   [36.5, 'say it like you mean it and I will stay until the morning'], [41, 'always'], [44, '']] };

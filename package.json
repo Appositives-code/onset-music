@@ -1,9 +1,9 @@
 {
-  "name": "singlight",
+  "name": "onset-music",
   "version": "5.0.0",
   "private": true,
   "description": "Synced lyrics on your desktop, behind every window",
-  "author": "Singlight",
+  "author": "Onset Music",
   "license": "UNLICENSED",
   "main": "src/main/main.js",
   "scripts": {

@@ -1,4 +1,4 @@
-# Singlight
+# Onset Music
 
 Synced lyrics on your desktop, behind every window. For Mac (Intel and Apple silicon, macOS 13 or later) and Windows 10 and 11.
 

@@ -1,7 +1,7 @@
 {
-  "name": "Singlight",
-  "id": "app.singlight.desktop",
+  "name": "Onset Music",
+  "id": "app.onsetmusic.desktop",
   "tagline": "Lyrics that live on your desktop",
   "accent": "#ff5a4f",
-  "repo": "OWNER/REPO"
+  "repo": "Appositives-code/onset-music"
 }

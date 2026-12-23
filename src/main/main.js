@@ -57,10 +57,11 @@ function demo(seconds) { demoUntil = Date.now() + seconds * 1000; status = 'foun
 
 // Settings window
 function openPanel() {
-  if (panel) { panel.show(); panel.focus(); return; }
+  if (panel) { panel.show(); panel.focus(); front(); return; }
   panel = lock(new BrowserWindow({ width: 980, height: 700, minWidth: 820, minHeight: 560, show: false, title: brand.name, titleBarStyle: MAC ? 'hiddenInset' : 'hidden', trafficLightPosition: { x: 20, y: 20 }, ...(WIN ? { titleBarOverlay: { color: '#00000000', symbolColor: '#8a8a92', height: 44 }, backgroundMaterial: 'mica' } : {}), ...(MAC ? { vibrancy: 'under-window', visualEffectState: 'active' } : {}), backgroundColor: MAC || WIN ? '#00000000' : '#f4f5f7', icon: MAC ? undefined : page('panel', 'icon.png'), webPreferences: prefs }));
-  panel.once('ready-to-show', () => { panel.show(); state(); }); panel.on('closed', () => { panel = null; }); panel.setMenu?.(null); panel.loadFile(page('panel', 'index.html'));
+  panel.once('ready-to-show', () => { panel.show(); front(); state(); }); panel.on('closed', () => { panel = null; }); panel.setMenu?.(null); panel.loadFile(page('panel', 'index.html'));
 }
+const front = () => { if (MAC) app.focus({ steal: true }); }; // a menu bar app is not brought forward by itself
 const inApps = () => !MAC || !app.isPackaged || app.isInApplicationsFolder();
 function state() { say(panel, 'state', { brand: { name: brand.name, version: app.getVersion(), site: site() }, styles: STYLES.map(s => s[0]), set: { ...set.v, offsets: undefined }, song: song && { title: song.title || 'City Lights', artist: song.artist || 'Demo song', app: song.app, art: song.art, demo: song.demo, playing: clock.playing, offset: song.demo ? 0 : set.offset(key(song)) }, status, denied, update: updater.s, inApps: inApps(), displays: screen.getAllDisplays().map((d, i) => ({ id: String(d.id), name: d.label || `Display ${i + 1}` })) }); }
 const site = () => { const [o, r] = brand.repo.split('/'); return o === 'OWNER' ? null : `https://${o.toLowerCase()}.github.io/${r}/`; };
